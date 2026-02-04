@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mood Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .card h2 {
+            font-size: 1.1rem;
+            margin-bottom: 16px;
+            color: #ccc;
+        }
+
+        .mood-selector {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mood-btn {
+            flex: 1;
+            aspect-ratio: 1;
+            border: none;
+            border-radius: 12px;
+            font-size: 2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+
+        .mood-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .mood-btn.selected {
+            transform: scale(1.15);
+            box-shadow: 0 0 20px currentColor;
+        }
+
+        .mood-btn[data-mood="1"] { color: #ff6b6b; }
+        .mood-btn[data-mood="2"] { color: #ffa94d; }
+        .mood-btn[data-mood="3"] { color: #ffd43b; }
+        .mood-btn[data-mood="4"] { color: #a9e34b; }
+        .mood-btn[data-mood="5"] { color: #51cf66; }
+
+        .mood-btn.selected[data-mood="1"] { background: rgba(255, 107, 107, 0.3); }
+        .mood-btn.selected[data-mood="2"] { background: rgba(255, 169, 77, 0.3); }
+        .mood-btn.selected[data-mood="3"] { background: rgba(255, 212, 59, 0.3); }
+        .mood-btn.selected[data-mood="4"] { background: rgba(169, 227, 75, 0.3); }
+        .mood-btn.selected[data-mood="5"] { background: rgba(81, 207, 102, 0.3); }
+
+        .note-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.05);
+            color: #fff;
+            font-size: 1rem;
+            resize: none;
+            margin-bottom: 16px;
+        }
+
+        .note-input::placeholder {
+            color: #666;
+        }
+
+        .note-input:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .save-btn {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+
+        .save-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .save-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .status {
+            text-align: center;
+            padding: 8px;
+            color: #51cf66;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .status.show {
+            opacity: 1;
+        }
+
+        /* Calendar */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 10px;
+        }
+
+        .calendar-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+            margin-bottom: 8px;
+        }
+
+        .calendar-header span {
+            text-align: center;
+            font-size: 0.7rem;
+            color: #666;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            background: rgba(255, 255, 255, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.7rem;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .calendar-day:hover {
+            transform: scale(1.2);
+            z-index: 10;
+        }
+
+        .calendar-day.empty {
+            background: transparent;
+            cursor: default;
+        }
+
+        .calendar-day.empty:hover {
+            transform: none;
+        }
+
+        .calendar-day.today {
+            border: 2px solid #667eea;
+        }
+
+        .calendar-day[data-mood="1"] { background: #ff6b6b; color: #fff; }
+        .calendar-day[data-mood="2"] { background: #ffa94d; color: #fff; }
+        .calendar-day[data-mood="3"] { background: #ffd43b; color: #000; }
+        .calendar-day[data-mood="4"] { background: #a9e34b; color: #000; }
+        .calendar-day[data-mood="5"] { background: #51cf66; color: #fff; }
+
+        .month-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .month-nav button {
+            background: rgba(255, 255, 255, 0.1);
+            border: none;
+            color: #fff;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .month-nav button:hover {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        .month-nav span {
+            font-weight: 600;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.75rem;
+            color: #888;
+        }
+
+        .legend-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 3px;
+        }
+
+        /* Timeline */
+        .timeline {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .timeline-entry {
+            display: flex;
+            align-items: flex-start;
+            gap: 16px;
+            padding: 16px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .timeline-entry:last-child {
+            border-bottom: none;
+        }
+
+        .timeline-mood {
+            font-size: 2rem;
+            line-height: 1;
+        }
+
+        .timeline-content {
+            flex: 1;
+        }
+
+        .timeline-date {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+
+        .timeline-time {
+            font-size: 0.8rem;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .timeline-note {
+            color: #aaa;
+            font-size: 0.9rem;
+            line-height: 1.4;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #666;
+            padding: 40px 20px;
+        }
+
+        .tooltip {
+            position: fixed;
+            background: rgba(0, 0, 0, 0.9);
+            color: #fff;
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            pointer-events: none;
+            z-index: 1000;
+            max-width: 200px;
+            display: none;
+        }
+
+        .tooltip.show {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>😊 Mood Tracker</h1>
+        <p class="subtitle">Track your mood, one day at a time</p>
+
+        <div class="card">
+            <h2>How are you feeling today?</h2>
+            <div class="mood-selector">
+                <button class="mood-btn" data-mood="1">😢</button>
+                <button class="mood-btn" data-mood="2">😕</button>
+                <button class="mood-btn" data-mood="3">😐</button>
+                <button class="mood-btn" data-mood="4">🙂</button>
+                <button class="mood-btn" data-mood="5">😄</button>
+            </div>
+            <textarea class="note-input" placeholder="Add a note (optional)..." rows="2"></textarea>
+            <div class="btn-row">
+                <button class="save-btn" disabled>💾 Save Mood</button>
+            </div>
+            <div class="status"></div>
+        </div>
+
+        <div class="card">
+            <h2>📅 Calendar</h2>
+            <div class="month-nav">
+                <button id="prevMonth">← Prev</button>
+                <span id="currentMonth">January 2026</span>
+                <button id="nextMonth">Next →</button>
+            </div>
+            <div class="calendar-header">
+                <span>Sun</span>
+                <span>Mon</span>
+                <span>Tue</span>
+                <span>Wed</span>
+                <span>Thu</span>
+                <span>Fri</span>
+                <span>Sat</span>
+            </div>
+            <div class="calendar-grid" id="calendarGrid"></div>
+            <div class="legend">
+                <div class="legend-item"><div class="legend-color" style="background:#ff6b6b"></div>😢</div>
+                <div class="legend-item"><div class="legend-color" style="background:#ffa94d"></div>😕</div>
+                <div class="legend-item"><div class="legend-color" style="background:#ffd43b"></div>😐</div>
+                <div class="legend-item"><div class="legend-color" style="background:#a9e34b"></div>🙂</div>
+                <div class="legend-item"><div class="legend-color" style="background:#51cf66"></div>😄</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>📜 Timeline</h2>
+            <div class="timeline" id="timeline">
+                <div class="empty-state">No mood entries yet. Log your first mood!</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tooltip" id="tooltip"></div>
+
+    <script>
+        const MOODS = {
+            1: { emoji: '😢', label: 'Very Bad', color: '#ff6b6b' },
+            2: { emoji: '😕', label: 'Bad', color: '#ffa94d' },
+            3: { emoji: '😐', label: 'Okay', color: '#ffd43b' },
+            4: { emoji: '🙂', label: 'Good', color: '#a9e34b' },
+            5: { emoji: '😄', label: 'Great', color: '#51cf66' }
+        };
+
+        let selectedMood = null;
+        let currentMonth = new Date();
+        let moodData = {};
+
+        // Load data from localStorage
+        function loadData() {
+            const saved = localStorage.getItem('moodTrackerData');
+            if (saved) {
+                moodData = JSON.parse(saved);
+            }
+        }
+
+        // Save data to localStorage
+        function saveData() {
+            localStorage.setItem('moodTrackerData', JSON.stringify(moodData));
+        }
+
+        // Get today's date as string
+        function getDateKey(date = new Date()) {
+            return date.toISOString().split('T')[0];
+        }
+
+        // Initialize mood selector
+        function initMoodSelector() {
+            const buttons = document.querySelectorAll('.mood-btn');
+            const saveBtn = document.querySelector('.save-btn');
+            const noteInput = document.querySelector('.note-input');
+            const status = document.querySelector('.status');
+
+            // Check if there's already an entry for today
+            const today = getDateKey();
+            if (moodData[today]) {
+                selectedMood = moodData[today].mood;
+                noteInput.value = moodData[today].note || '';
+                buttons.forEach(btn => {
+                    if (parseInt(btn.dataset.mood) === selectedMood) {
+                        btn.classList.add('selected');
+                    }
+                });
+                saveBtn.disabled = false;
+                saveBtn.textContent = '💾 Update Mood';
+            }
+
+            buttons.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    buttons.forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    selectedMood = parseInt(btn.dataset.mood);
+                    saveBtn.disabled = false;
+                });
+            });
+
+            saveBtn.addEventListener('click', () => {
+                if (!selectedMood) return;
+
+                const today = getDateKey();
+                const now = new Date();
+                
+                moodData[today] = {
+                    mood: selectedMood,
+                    note: noteInput.value.trim(),
+                    time: now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }),
+                    timestamp: now.getTime()
+                };
+
+                saveData();
+                renderCalendar();
+                renderTimeline();
+
+                status.textContent = '✓ Mood saved!';
+                status.classList.add('show');
+                saveBtn.textContent = '💾 Update Mood';
+                
+                setTimeout(() => {
+                    status.classList.remove('show');
+                }, 2000);
+            });
+        }
+
+        // Render calendar
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const monthLabel = document.getElementById('currentMonth');
+            
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth();
+            
+            monthLabel.textContent = currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const startPadding = firstDay.getDay();
+            const totalDays = lastDay.getDate();
+            
+            const today = getDateKey();
+            
+            grid.innerHTML = '';
+            
+            // Add empty cells for padding
+            for (let i = 0; i < startPadding; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'calendar-day empty';
+                grid.appendChild(empty);
+            }
+            
+            // Add day cells
+            for (let day = 1; day <= totalDays; day++) {
+                const dateKey = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const cell = document.createElement('div');
+                cell.className = 'calendar-day';
+                cell.textContent = day;
+                
+                if (dateKey === today) {
+                    cell.classList.add('today');
+                }
+                
+                if (moodData[dateKey]) {
+                    cell.dataset.mood = moodData[dateKey].mood;
+                    cell.dataset.dateKey = dateKey;
+                    
+                    // Add hover tooltip
+                    cell.addEventListener('mouseenter', showTooltip);
+                    cell.addEventListener('mouseleave', hideTooltip);
+                }
+                
+                grid.appendChild(cell);
+            }
+        }
+
+        // Tooltip functions
+        function showTooltip(e) {
+            const tooltip = document.getElementById('tooltip');
+            const dateKey = e.target.dataset.dateKey;
+            const entry = moodData[dateKey];
+            
+            if (!entry) return;
+            
+            const date = new Date(dateKey + 'T12:00:00');
+            const dateStr = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            
+            let html = `<strong>${dateStr}</strong><br>${MOODS[entry.mood].emoji} ${MOODS[entry.mood].label}`;
+            if (entry.time) html += `<br>🕐 ${entry.time}`;
+            if (entry.note) html += `<br>📝 ${entry.note}`;
+            
+            tooltip.innerHTML = html;
+            tooltip.classList.add('show');
+            
+            const rect = e.target.getBoundingClientRect();
+            tooltip.style.left = rect.left + 'px';
+            tooltip.style.top = (rect.bottom + 8) + 'px';
+        }
+
+        function hideTooltip() {
+            document.getElementById('tooltip').classList.remove('show');
+        }
+
+        // Render timeline
+        function renderTimeline() {
+            const timeline = document.getElementById('timeline');
+            const entries = Object.entries(moodData)
+                .sort((a, b) => b[0].localeCompare(a[0]))
+                .slice(0, 30); // Show last 30 entries
+            
+            if (entries.length === 0) {
+                timeline.innerHTML = '<div class="empty-state">No mood entries yet. Log your first mood!</div>';
+                return;
+            }
+            
+            timeline.innerHTML = entries.map(([dateKey, entry]) => {
+                const date = new Date(dateKey + 'T12:00:00');
+                const dateStr = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+                
+                return `
+                    <div class="timeline-entry">
+                        <div class="timeline-mood">${MOODS[entry.mood].emoji}</div>
+                        <div class="timeline-content">
+                            <div class="timeline-date">${dateStr}</div>
+                            ${entry.time ? `<div class="timeline-time">🕐 ${entry.time}</div>` : ''}
+                            ${entry.note ? `<div class="timeline-note">${entry.note}</div>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Month navigation
+        document.getElementById('prevMonth').addEventListener('click', () => {
+            currentMonth.setMonth(currentMonth.getMonth() - 1);
+            renderCalendar();
+        });
+
+        document.getElementById('nextMonth').addEventListener('click', () => {
+            currentMonth.setMonth(currentMonth.getMonth() + 1);
+            renderCalendar();
+        });
+
+        // Initialize
+        loadData();
+        initMoodSelector();
+        renderCalendar();
+        renderTimeline();
+    </script>
+</body>
+</html>
